@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Authorize</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f6f7fb;
+            color: #1f2937;
+        }
+        .page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(16, 24, 40, 0.12);
+            padding: 28px;
+        }
+        .cards {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .title {
+            margin: 0 0 8px;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .subtitle {
+            margin: 0 0 20px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        label {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        input[type="text"] {
+            height: 44px;
+            padding: 0 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input[type="text"]:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+        .primary {
+            flex: 1;
+            height: 44px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.05s ease, box-shadow 0.2s;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
+        }
+        .primary:hover {
+            box-shadow: 0 10px 22px rgba(79, 70, 229, 0.3);
+        }
+        .primary:active {
+            transform: translateY(1px);
+        }
+        .helper {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        .error-message {
+            color: #dc2626;
+            font-size: 12px;
+            margin: -8px 0 12px;
+            display: none;
+        }
+        .token-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .token-input {
+            flex: 1;
+            height: 44px;
+            padding: 0 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #f9fafb;
+        }
+        .copy-button {
+            height: 44px;
+            padding: 0 14px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #111827;
+            cursor: pointer;
+        }
+        .copy-button:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <div class="cards">
+        {% if not code %}
+        <div class="card">
+            <h1 class="title">飞书授权认证</h1>
+            <p class="subtitle">请输入您飞书应用的App ID.</p>
+            <div class="field">
+                <label for="app-id">App ID</label>
+                <input id="app-id" name="appId" type="text" placeholder="Enter code" required/>
+            </div>
+            <div id="error-message" class="error-message" style="color: red; display: none;"></div>
+            <div class="actions">
+                <button id="authorize-button" class="primary" type="button">获取授权码</button>
+            </div>
+            <div class="helper">你的App ID将用来进行飞书应用授权</div>
+        </div>
+        {% endif %}
+
+        {% if code %}
+        <div class="card" id="app-info-card">
+            <h1 class="title">获取 Access Token</h1>
+            <p class="subtitle">填写 App ID 与 App Secret 获取 access token.</p>
+            <div class="field">
+                <label for="token-app-id">App ID</label>
+                <input id="token-app-id" name="tokenAppId" type="text" placeholder="Enter App ID"/>
+            </div>
+            <div id="token-app-id-error" class="error-message"></div>
+            <div class="field">
+                <label for="token-app-secret">App Secret</label>
+                <input id="token-app-secret" name="tokenAppSecret" type="text" placeholder="Enter App Secret"/>
+            </div>
+            <div id="token-app-secret-error" class="error-message"></div>
+            <div class="actions">
+                <button id="access-token-button" class="primary" type="button">获取 Access Token</button>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card" id="access-token-card" style="display:none">
+            <h1 class="title">Access Token</h1>
+            <p class="subtitle">这是你的 access token，请妥善保存并不要泄露。</p>
+            <div class="token-box">
+                <input id="access-token" class="token-input" type="text" value="{{ accessToken }}" readonly/>
+            </div>
+            <div>
+                <div class="actions" style="margin-top: 12px;">
+                    <button id="copy-access-token" class="primary" type="button">复制</button>
+                </div>
+            </div>
+            <div id="copy-status" class="helper"></div>
+        </div>
+
+    </div>
+</div>
+<script>
+    const appIdInput = document.getElementById('app-id');
+    const errorMessage = document.getElementById('error-message');
+    const authorizeButton = document.getElementById('authorize-button');
+    const tokenAppIdInput = document.getElementById('token-app-id');
+    const tokenAppSecretInput = document.getElementById('token-app-secret');
+    const tokenAppIdError = document.getElementById('token-app-id-error');
+    const tokenAppSecretError = document.getElementById('token-app-secret-error');
+    const accessTokenButton = document.getElementById('access-token-button');
+    const accessTokenInput = document.getElementById('access-token');
+    const copyAccessTokenButton = document.getElementById('copy-access-token');
+    const copyStatus = document.getElementById('copy-status');
+    const accessToken = "token"
+    function validateAppId() {
+        const value = appIdInput.value.trim();
+        if (!value) {
+            errorMessage.textContent = 'App ID 不能为空。';
+            errorMessage.style.display = 'block';
+            return false;
+        }
+        errorMessage.textContent = '';
+        errorMessage.style.display = 'none';
+        return true;
+    }
+
+    function validateTokenFields() {
+        let isValid = true;
+        if (tokenAppIdInput) {
+            const appIdValue = tokenAppIdInput.value.trim();
+            if (!appIdValue) {
+                tokenAppIdError.textContent = 'App ID 不能为空。';
+                tokenAppIdError.style.display = 'block';
+                isValid = false;
+            } else {
+                tokenAppIdError.textContent = '';
+                tokenAppIdError.style.display = 'none';
+            }
+        }
+        if (tokenAppSecretInput) {
+            const secretValue = tokenAppSecretInput.value.trim();
+            if (!secretValue) {
+                tokenAppSecretError.textContent = 'App Secret 不能为空。';
+                tokenAppSecretError.style.display = 'block';
+                isValid = false;
+            } else {
+                tokenAppSecretError.textContent = '';
+                tokenAppSecretError.style.display = 'none';
+            }
+        }
+        return isValid;
+    }
+
+    const redirect_uri = encodeURIComponent("{{redirect_uri}}")
+    const scope = "bitable:app%20base:record:create%20offline_access"
+
+    appIdInput && appIdInput.addEventListener('input', validateAppId);
+    authorizeButton && authorizeButton.addEventListener('click', () => {
+        if (!validateAppId()) {
+            return;
+        }
+        const client_id = appIdInput.value.trim();
+        const authorize_url = `https://accounts.feishu.cn/open-apis/authen/v1/authorize?client_id=${client_id}&response_type=code&redirect_uri=${redirect_uri}&scope=${scope}`;
+
+        window.location.href = authorize_url;
+    });
+
+    if (tokenAppIdInput && tokenAppSecretInput && accessTokenButton) {
+        tokenAppIdInput.addEventListener('input', validateTokenFields);
+        tokenAppSecretInput.addEventListener('input', validateTokenFields);
+        accessTokenButton.addEventListener('click', () => {
+            const isValid = validateTokenFields();
+            if (!isValid) {
+                return;
+            }
+
+            const get_user_access_token_url = `/api/feishu/get_user_access_token?client_id=${tokenAppIdInput.value.trim()}&client_secret=${tokenAppSecretInput.value.trim()}&code={{code}}`;
+            fetch(get_user_access_token_url, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            }).then(res => res.json())
+              .then(data => {
+                 console.log("data",data);
+                 const accessToken = data.access_token;
+
+                 const card = document.getElementById('access-token-card');
+                 const appInfoCard = document.getElementById('app-info-card');
+                 if (appInfoCard) {
+                     appInfoCard.style.display = 'none';
+                 }
+                 if (card) {
+                     card.style.display = 'block';
+                 }
+
+                 if (accessTokenInput) {
+                     accessTokenInput.value = accessToken;
+                 }
+              })
+              .catch(error => {
+                  console.error('Error fetching access token:', error);
+              });
+        });
+    }
+
+    if (accessTokenInput && copyAccessTokenButton) {
+        copyAccessTokenButton.addEventListener('click', async () => {
+            const tokenValue = accessTokenInput.value.trim() || "abd";
+
+            if (!tokenValue) {
+                return;
+            }
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(tokenValue);
+                } else {
+                    accessTokenInput.select();
+                    document.execCommand('copy');
+                    accessTokenInput.setSelectionRange(0, 0);
+                }
+                if (copyStatus) {
+                    copyStatus.textContent = '已复制到剪贴板。';
+                }
+            } catch (error) {
+                if (copyStatus) {
+                    copyStatus.textContent = '复制失败，请手动复制。';
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "execute_id": "7584353357713326132",
+      "create_time": 1765869875,
+      "connector_uid": "543628982749795",
+      "node_execute_status": {},
+      "update_time": 1765869889,
+      "error_code": "",
+      "error_message": "",
+      "token": "0",
+      "output": "{\"Output\":\"\",\"node_status\":\"{}\"}",
+      "usage": {
+        "token_count": 0,
+        "output_count": 0,
+        "input_count": 0
+      },
+      "execute_status": "Success",
+      "run_mode": 0,
+      "logid": "20251216152434141AFD906061088B67A9",
+      "debug_url": "https://www.coze.cn/work_flow?execute_id=7584353357713326132&space_id=7482667310847737895&workflow_id=7584107190207807542&execute_mode=2",
+      "bot_id": "0",
+      "connector_id": "1024",
+      "is_output_trimmed": false
+    }
+  ],
+  "detail": {
+    "logid": "20251216152509BFF27496DE9931EB7AB5"
+  },
+  "code": 0,
+  "msg": ""
+}

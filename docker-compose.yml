@@ -1,0 +1,26 @@
+services:
+  luffy-coze-plugins:
+    #    image: luffy-repos-registry.cn-beijing.cr.aliyuncs.com/luffy_dev/luffy-tools:20251211
+    image: crpi-pnkjdor0pzmncugn.cn-hangzhou.personal.cr.aliyuncs.com/czbell/luffy-coze-plugins:2026-1-18-00-00-00
+    restart: always
+    container_name: luffy-coze-plugins
+    environment:
+      - TZ=Asia/Shanghai
+      - REDIS_URL=redis://redis:16379/0
+    volumes:
+      - ./logs/luffy-coze-plugins:/opt/app/logs/
+    env_file:
+      - .env
+    ports:
+      - "8848:8000"
+    depends_on:
+      - redis
+    command: sh run.sh
+
+  redis:
+    image: redis
+    ports:
+      - "16379:6379"
+    volumes:
+      - redis-data:/data
+    restart: always
